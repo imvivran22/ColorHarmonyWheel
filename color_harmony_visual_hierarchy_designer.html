@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Harmony & Visual Hierarchy Designer</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                }
+            }
+        }
+    </script>
+    <!-- Phosphor Icons for modern vector glyphs -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        /* Custom scrollbar styling for a high-end interface vibe */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        
+        /* Interactive color picker cursor adjustments */
+        .color-wheel-container {
+            position: relative;
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- Navigation / Header -->
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-30 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="p-2 bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 rounded-xl shadow-lg shadow-indigo-500/10">
+                <i class="ph-bold ph-aperture text-2xl text-white animate-spin-slow"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">Chromatiq</h1>
+                <p class="text-xs text-slate-400 font-medium">Color Harmony & Focal Point Designer</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-2">
+            <button onclick="toggleInfoModal()" class="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-900 text-slate-300 hover:text-white hover:bg-slate-800 hover:border-slate-700 transition text-sm">
+                <i class="ph ph-book-open text-base"></i>
+                <span>Theory Guide</span>
+            </button>
+            <button onclick="triggerRandomColor()" class="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-900 text-slate-300 hover:text-white hover:bg-slate-800 hover:border-slate-700 transition text-sm">
+                <i class="ph ph-shuffle text-base"></i>
+                <span>Surprise Me</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left: interactive wheel and selector config -->
+        <section class="lg:col-span-5 xl:col-span-4 flex flex-col gap-6">
+            <!-- Color Selector Hub Card -->
+            <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-5 flex flex-col gap-5 shadow-xl backdrop-blur-sm">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-semibold text-slate-200 flex items-center gap-2">
+                        <i class="ph ph-palette text-lg text-indigo-400"></i>
+                        Interactive Color Wheel
+                    </h2>
+                    <span class="text-xs font-mono px-2 py-1 bg-slate-800 border border-slate-700 rounded text-indigo-300 uppercase" id="current-hex-badge">#6366f1</span>
+                </div>
+
+                <!-- Color Wheel Canvas wrapper -->
+                <div class="flex justify-center py-3">
+                    <div class="color-wheel-container select-none">
+                        <canvas id="color-wheel" class="rounded-full shadow-2xl shadow-indigo-500/5 cursor-crosshair" width="280" height="280"></canvas>
+                        <!-- Live active handle dynamic indicator -->
+                        <div id="wheel-main-handle" class="absolute w-5 h-5 rounded-full border-2 border-white bg-transparent pointer-events-none shadow-md transform -translate-x-1/2 -translate-y-1/2 transition-[top,left] duration-75 ease-out"></div>
+                    </div>
+                </div>
+
+                <!-- Harmony Rules Selection Row -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Harmony Rules (Next Possible Colors)</label>
+                    <div class="grid grid-cols-3 gap-1.5" id="harmony-selector">
+                        <!-- Buttons injected dynamically -->
+                    </div>
+                </div>
+
+                <!-- Manual controls: Sliders -->
+                <div class="space-y-4 pt-2 border-t border-slate-800/60">
+                    <div>
+                        <div class="flex justify-between text-xs font-mono text-slate-400 mb-1">
+                            <span>Hue</span>
+                            <span id="label-hue">200°</span>
+                        </div>
+                        <input type="range" id="slider-hue" min="0" max="360" value="200" class="w-full accent-indigo-500 bg-slate-800 rounded-lg appearance-none h-1.5 cursor-pointer">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-mono text-slate-400 mb-1">
+                            <span>Saturation</span>
+                            <span id="label-sat">80%</span>
+                        </div>
+                        <input type="range" id="slider-sat" min="0" max="100" value="80" class="w-full accent-indigo-500 bg-slate-800 rounded-lg appearance-none h-1.5 cursor-pointer">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-mono text-slate-400 mb-1">
+                            <span>Lightness (Value)</span>
+                            <span id="label-light">50%</span>
+                        </div>
+                        <input type="range" id="slider-light" min="5" max="95" value="50" class="w-full accent-indigo-500 bg-slate-800 rounded-lg appearance-none h-1.5 cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- Hex manual input -->
+                <div class="flex gap-2">
+                    <div class="relative flex-1">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-mono text-sm">#</span>
+                        <input type="text" id="manual-hex-input" placeholder="6366f1" class="w-full pl-7 pr-3 py-2 bg-slate-950 border border-slate-850 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono text-sm text-slate-200">
+                    </div>
+                    <button onclick="applyManualHex()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition text-white text-sm font-semibold rounded-lg shadow-lg shadow-indigo-600/15">
+                        Apply
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right: Generated Harmony palette, 60-30-10 distribution visualizer -->
+        <section class="lg:col-span-7 xl:col-span-8 flex flex-col gap-6">
+            
+            <!-- Generated Palette Display Block -->
+            <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-5 flex flex-col gap-4 shadow-xl backdrop-blur-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="font-semibold text-slate-200 flex items-center gap-2">
+                            <i class="ph ph-swatches text-lg text-emerald-400"></i>
+                            Active Harmony Palette
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Click any color card to copy hex value</p>
+                    </div>
+                    <!-- Quick Info about Active Rule -->
+                    <div class="px-3 py-1 bg-slate-800/80 border border-slate-700/50 rounded-full text-xs text-indigo-300 font-medium" id="harmony-active-badge">
+                        Complementary Rule
+                    </div>
+                </div>
+
+                <!-- Dynamic Palette Swatches Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3" id="palette-swatches-grid">
+                    <!-- Dynamic swatches generated here -->
+                </div>
+            </div>
+
+            <!-- The Composition Visualizer (Focal Point & Dominant Colors in Action!) -->
+            <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-5 flex flex-col gap-5 shadow-xl backdrop-blur-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="font-semibold text-slate-200 flex items-center gap-2">
+                            <i class="ph ph-layout text-lg text-purple-400"></i>
+                            60-30-10 Rules & Focal Point Visualizer
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-0.5">This composition proves how hierarchy manages attention span dynamically.</p>
+                    </div>
+                    <!-- Selector for layout previews -->
+                    <div class="flex bg-slate-950 p-1 rounded-lg border border-slate-850 text-xs">
+                        <button onclick="switchPreview('ui')" id="btn-preview-ui" class="px-3 py-1.5 rounded-md font-medium text-slate-200 bg-slate-800">UI Dashboard</button>
+                        <button onclick="switchPreview('poster')" id="btn-preview-poster" class="px-3 py-1.5 rounded-md font-medium text-slate-400 hover:text-slate-200">Graphic Poster</button>
+                    </div>
+                </div>
+
+                <!-- Visualizer Main Playground -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+                    
+                    <!-- Left: Interactive breakdown of roles (60-30-10 distribution) -->
+                    <div class="md:col-span-4 flex flex-col justify-between gap-4 bg-slate-950/50 border border-slate-850 p-4 rounded-xl">
+                        <div class="space-y-4">
+                            <h3 class="text-xs font-bold text-slate-400 tracking-wider uppercase">Visual Role Hierarchy</h3>
+                            
+                            <!-- 60% Dominant Color Row -->
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="font-semibold text-slate-200 flex items-center gap-1.5">
+                                        <span class="w-2.5 h-2.5 rounded-sm" id="role-dom-pill"></span>
+                                        60% Dominant (Dominates backdrop)
+                                    </span>
+                                </div>
+                                <p class="text-[11px] text-slate-400 leading-relaxed">Sets the overall mood or container environment. Usually lower saturation.</p>
+                            </div>
+
+                            <!-- 30% Secondary Supporting Color Row -->
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="font-semibold text-slate-200 flex items-center gap-1.5">
+                                        <span class="w-2.5 h-2.5 rounded-sm" id="role-sec-pill"></span>
+                                        30% Supporting (Structure & Text)
+                                    </span>
+                                </div>
+                                <p class="text-[11px] text-slate-400 leading-relaxed">Defines shapes, cards, text block structures. Creates high legibility.</p>
+                            </div>
+
+                            <!-- 10% Focal Accent Color Row -->
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="font-semibold text-pink-400 flex items-center gap-1.5 animate-pulse">
+                                        <span class="w-2.5 h-2.5 rounded-sm" id="role-acc-pill"></span>
+                                        10% Focal Accent (Your Goal Pointer)
+                                    </span>
+                                </div>
+                                <p class="text-[11px] text-slate-400 leading-relaxed">Directs human attention straight to key highlights, Call To Action, or core focal shapes.</p>
+                            </div>
+                        </div>
+
+                        <!-- Contrast Checker block -->
+                        <div class="pt-3 border-t border-slate-800/80 space-y-2">
+                            <h4 class="text-xs font-bold text-slate-400 tracking-wider uppercase">Focal Contrast Check</h4>
+                            <div class="flex items-center justify-between bg-slate-900 p-2.5 rounded-lg border border-slate-800 text-xs">
+                                <span class="text-slate-400">Contrast on Light background</span>
+                                <span id="contrast-light-badge" class="font-bold px-1.5 py-0.5 rounded">Pass (4.5)</span>
+                            </div>
+                            <div class="flex items-center justify-between bg-slate-900 p-2.5 rounded-lg border border-slate-800 text-xs">
+                                <span class="text-slate-400">Contrast on Dark background</span>
+                                <span id="contrast-dark-badge" class="font-bold px-1.5 py-0.5 rounded">Pass (8.2)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Dynamic Visual Output Screens -->
+                    <div class="md:col-span-8 bg-slate-950 border border-slate-850 rounded-xl overflow-hidden min-h-[300px] flex items-center justify-center relative p-6">
+                        
+                        <!-- VIEW 1: UI Dashboard Mockup -->
+                        <div id="mock-ui-view" class="w-full max-w-md bg-white rounded-xl shadow-2xl border transition-all duration-300 flex flex-col overflow-hidden text-slate-800" style="background-color: #f8fafc; border-color: #e2e8f0;">
+                            <!-- App bar mock -->
+                            <div class="px-4 py-3 flex items-center justify-between border-b" id="mock-ui-header" style="background-color: #ffffff; border-color: #f1f5f9;">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-3 h-3 rounded-full" id="mock-ui-brand-dot" style="background-color: #6366f1;"></div>
+                                    <span class="text-xs font-bold tracking-tight text-slate-800" id="mock-ui-brand-text">PortfolioHub</span>
+                                </div>
+                                <div class="flex gap-1.5">
+                                    <span class="w-5 h-2 rounded bg-slate-200"></span>
+                                    <span class="w-3 h-2 rounded bg-slate-200"></span>
+                                </div>
+                            </div>
+                            
+                            <!-- Hero details -->
+                            <div class="p-5 flex-1 space-y-4">
+                                <div class="space-y-2">
+                                    <span class="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full inline-block" id="mock-ui-tag" style="background-color: #e0e7ff; color: #4f46e5;">NEW UPDATE AVAILABLE</span>
+                                    <h3 class="text-lg font-bold tracking-tight text-slate-900 leading-tight">Create breathtaking designs with intelligent color models</h3>
+                                    <p class="text-[11px] text-slate-500 leading-relaxed">Harnessing spatial hue patterns gives digital interfaces clear directional focus without excessive clutter.</p>
+                                </div>
+
+                                <!-- Dynamic graphic grid layout -->
+                                <div class="grid grid-cols-2 gap-3 pt-1">
+                                    <div class="p-3 rounded-lg border flex flex-col justify-between" id="mock-ui-card-1" style="background-color: #ffffff; border-color: #f1f5f9;">
+                                        <div class="space-y-1">
+                                            <span class="text-[9px] text-slate-400 block font-medium">CONVERSION</span>
+                                            <span class="text-base font-extrabold text-slate-800" id="mock-ui-stat-1">+48.2%</span>
+                                        </div>
+                                        <span class="w-full h-1 mt-2 rounded bg-slate-100 relative overflow-hidden">
+                                            <span class="absolute left-0 top-0 h-full w-4/5 rounded" id="mock-ui-bar-1" style="background-color: #6366f1;"></span>
+                                        </span>
+                                    </div>
+                                    <div class="p-3 rounded-lg border flex flex-col justify-between" id="mock-ui-card-2" style="background-color: #ffffff; border-color: #f1f5f9;">
+                                        <div class="space-y-1">
+                                            <span class="text-[9px] text-slate-400 block font-medium">BOUNCE RATE</span>
+                                            <span class="text-base font-extrabold text-slate-800" id="mock-ui-stat-2">12.4%</span>
+                                        </div>
+                                        <span class="w-full h-1 mt-2 rounded bg-slate-100 relative overflow-hidden">
+                                            <span class="absolute left-0 top-0 h-full w-1/3 rounded" id="mock-ui-bar-2" style="background-color: #3b82f6;"></span>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Primary Action (Focal Point!) -->
+                                <div class="pt-2 flex items-center justify-between gap-4">
+                                    <span class="text-xs text-slate-400 underline font-medium cursor-pointer">Read whitepaper</span>
+                                    <button class="px-4 py-2 text-xs font-bold rounded-lg shadow-md transition-all active:scale-95 text-white" id="mock-ui-cta" style="background-color: #6366f1;">
+                                        Get Started Free
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- VIEW 2: Editorial Abstract Poster Visualizer -->
+                        <div id="mock-poster-view" class="hidden w-full max-w-xs aspect-[3/4] rounded-xl shadow-2xl relative overflow-hidden p-6 flex flex-col justify-between transition-all duration-300 bg-slate-900 border border-slate-800" id="mock-poster-bg">
+                            
+                            <!-- Design lines behind -->
+                            <div class="absolute inset-0 opacity-25 overflow-hidden flex items-center justify-center">
+                                <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute">
+                                    <line x1="0" y1="0" x2="100" y2="100" stroke="currentColor" stroke-width="0.5" id="svg-line-1"></line>
+                                    <line x1="100" y1="0" x2="0" y2="100" stroke="currentColor" stroke-width="0.5" id="svg-line-2"></line>
+                                </svg>
+                            </div>
+
+                            <!-- Abstract geometry grouping -->
+                            <div class="relative z-10">
+                                <span class="text-[9px] font-mono tracking-widest text-slate-400 block mb-2" id="poster-top-tag">EXPERIMENTAL / FORM</span>
+                                <div class="w-full h-24 relative overflow-hidden rounded-lg mb-4">
+                                    <!-- Dynamic intersecting shapes (using palette) -->
+                                    <div class="absolute inset-0 transition-colors" id="poster-sh-1" style="background-color: #3b82f6; clip-path: polygon(0 0, 100% 0, 70% 100%, 0% 100%);"></div>
+                                    <div class="absolute inset-0 opacity-80 mix-blend-multiply transition-colors" id="poster-sh-2" style="background-color: #ec4899; clip-path: polygon(40% 0, 100% 0, 100% 100%, 0% 100%);"></div>
+                                    <!-- Active Accent Focal Circle -->
+                                    <div class="absolute w-12 h-12 rounded-full right-8 top-6 shadow-xl animate-pulse transition-colors" id="poster-sh-focal" style="background-color: #eab308;"></div>
+                                </div>
+                            </div>
+
+                            <!-- Dynamic Accent typography text in layout -->
+                            <div class="relative z-10 space-y-3">
+                                <h4 class="text-3xl font-extrabold tracking-tighter leading-[0.9] text-white uppercase" id="poster-title">
+                                    SHAPE<br><span id="poster-title-highlight" style="color: #6366f1;">& HARMONY</span>
+                                </h4>
+                                <div class="flex items-end justify-between border-t pt-3" id="poster-footer-border" style="border-color: rgba(255,255,255,0.1);">
+                                    <p class="text-[9px] text-slate-400 max-w-[150px] leading-tight">The visual focus point leverages high saturation contrast for fast communication.</p>
+                                    <span class="text-xs font-mono font-bold" id="poster-num">N°10</span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- Guide Panel / Modal backdrop -->
+    <div id="info-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-850 rounded-2xl max-w-2xl w-full p-6 shadow-2xl flex flex-col gap-4 relative animate-in fade-in zoom-in-95 duration-200">
+            <button onclick="toggleInfoModal()" class="absolute right-4 top-4 p-1.5 bg-slate-950 border border-slate-850 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition">
+                <i class="ph ph-x text-lg"></i>
+            </button>
+            
+            <div class="flex items-center gap-2 text-indigo-400">
+                <i class="ph ph-graduation-cap text-2xl"></i>
+                <h3 class="text-lg font-bold">The Rulebook of High-Impact Color Design</h3>
+            </div>
+
+            <div class="space-y-4 text-sm text-slate-300 overflow-y-auto max-h-[70vh] pr-1">
+                <div class="p-3 bg-slate-950 rounded-xl border border-slate-850">
+                    <h4 class="font-semibold text-slate-200 mb-1">How can I decide on the next possible colors?</h4>
+                    <p class="text-xs text-slate-400 leading-relaxed">By choosing a base shade on our color wheel, color mathematics suggests neighboring positions to establish reliable tension and dynamic contrast. Use these structured rules:</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="p-3 bg-slate-950/60 border border-slate-850 rounded-xl">
+                        <span class="text-xs font-bold text-indigo-400">Complementary</span>
+                        <p class="text-[11px] text-slate-400 leading-relaxed mt-1">Directly opposite sides of the color wheel. Maximum tension. Instantly points attention to the dynamic focal point.</p>
+                    </div>
+                    <div class="p-3 bg-slate-950/60 border border-slate-850 rounded-xl">
+                        <span class="text-xs font-bold text-teal-400">Analogous</span>
+                        <p class="text-[11px] text-slate-400 leading-relaxed mt-1">Three adjacent hues on the wheel. Pleasing, highly harmonious, and comfortable for long viewing periods.</p>
+                    </div>
+                    <div class="p-3 bg-slate-950/60 border border-slate-850 rounded-xl">
+                        <span class="text-xs font-bold text-amber-400">Triadic</span>
+                        <p class="text-[11px] text-slate-400 leading-relaxed mt-1">Three spaced angles at 120 degrees. Vibrant and energetic even when muted or lightened.</p>
+                    </div>
+                    <div class="p-3 bg-slate-950/60 border border-slate-850 rounded-xl">
+                        <span class="text-xs font-bold text-pink-400">Split-Complementary</span>
+                        <p class="text-[11px] text-slate-400 leading-relaxed mt-1">Base hue paired with the two colors adjacent to its opposite complement. Great for balance.</p>
+                    </div>
+                </div>
+
+                <div class="p-3 bg-indigo-950/30 border border-indigo-900/30 rounded-xl">
+                    <h4 class="font-semibold text-indigo-300 mb-1">Applying the 60-30-10 Rule</h4>
+                    <p class="text-xs text-slate-300 leading-relaxed">To control visitor attention, partition your selected color combinations: Use <strong>60% Dominant color</strong> for main background space, <strong>30% Supporting color</strong> for standard borders, text layouts, and elements, and restrict your <strong>10% Accent color</strong> strictly to the single most critical focal point (like purchase button, error notice, or key branding).</p>
+                </div>
+            </div>
+
+            <button onclick="toggleInfoModal()" class="w-full py-2.5 bg-slate-950 border border-slate-850 hover:bg-slate-800 transition text-slate-200 font-medium rounded-xl text-sm mt-2">
+                Got it, let's design
+            </button>
+        </div>
+    </div>
+
+    <!-- Notification system toast -->
+    <div id="toast-notif" class="fixed bottom-6 right-6 z-50 bg-slate-900 border border-slate-800 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></div>
+        <span class="text-xs font-semibold text-slate-200" id="toast-message">Hex copied to clipboard</span>
+    </div>
+
+    <script>
+        // Active tool state configuration
+        const state = {
+            hue: 200,          // Range: 0-360
+            saturation: 80,   // Range: 0-100
+            lightness: 50,    // Range: 0-100
+            activeRule: 'complementary', // harmony rule
+            activePreview: 'ui', // 'ui' or 'poster'
+            colors: [] // generated active colors list
+        };
+
+        const HARMONY_RULES = [
+            { id: 'complementary', name: 'Complementary', icon: 'ph-square-half' },
+            { id: 'analogous', name: 'Analogous', icon: 'ph-circles-three' },
+            { id: 'triadic', name: 'Triadic', icon: 'ph-triangle' },
+            { id: 'split', name: 'Split-Comp', icon: 'ph-shuffle' },
+            { id: 'tetradic', name: 'Tetradic', icon: 'ph-rectangles' },
+            { id: 'monochromatic', name: 'Monochrome', icon: 'ph-paint-brush' }
+        ];
+
+        // Canvas element capture
+        const canvas = document.getElementById('color-wheel');
+        const ctx = canvas.getContext('2d');
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        const maxRadius = Math.min(cx, cy) - 15;
+
+        // Keep a high-fidelity rendering cache of the clean color wheel to avoid performance degradation on render loops
+        let wheelImageCache = null;
+
+        /**
+         * Helper to convert HSL components to Hex string.
+         */
+        function hslToHex(h, s, l) {
+            s /= 100;
+            l /= 100;
+            let c = (1 - Math.abs(2 * l - 1)) * s;
+            let x = c * (1 - Math.abs((h / 60) % 2 - 1));
+            let m = l - c / 2;
+            let r = 0, g = 0, b = 0;
+
+            if (0 <= h && h < 60) { r = c; g = x; b = 0; }
+            else if (60 <= h && h < 120) { r = x; g = c; b = 0; }
+            else if (120 <= h && h < 180) { r = 0; g = c; b = x; }
+            else if (180 <= h && h < 240) { r = 0; g = x; b = c; }
+            else if (240 <= h && h < 300) { r = x; g = 0; b = c; }
+            else if (300 <= h && h <= 360) { r = c; g = 0; b = x; }
+
+            let rHex = Math.round((r + m) * 255).toString(16).padStart(2, '0');
+            let gHex = Math.round((g + m) * 255).toString(16).padStart(2, '0');
+            let bHex = Math.round((b + m) * 255).toString(16).padStart(2, '0');
+
+            return `#${rHex}${gHex}${bHex}`;
+        }
+
+        /**
+         * Helper to convert Hex string to HSL components.
+         */
+        function hexToHsl(hex) {
+            hex = hex.replace(/^#/, '');
+            if (hex.length === 3) {
+                hex = hex.split('').map(c => c + c).join('');
+            }
+            let r = parseInt(hex.substring(0, 2), 16) / 255;
+            let g = parseInt(hex.substring(2, 4), 16) / 255;
+            let b = parseInt(hex.substring(4, 6), 16) / 255;
+
+            let max = Math.max(r, g, b), min = Math.min(r, g, b);
+            let h, s, l = (max + min) / 2;
+
+            if (max === min) {
+                h = s = 0; // achromatic
+            } else {
+                let d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                switch (max) {
+                    case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                    case g: h = (b - r) / d + 2; break;
+                    case b: h = (r - g) / d + 4; break;
+                }
+                h /= 6;
+            }
+
+            return {
+                h: Math.round(h * 360),
+                s: Math.round(s * 100),
+                l: Math.round(l * 100)
+            };
+        }
+
+        /**
+         * Returns relative luminance of a RGB hex color to determine WCAG contrast
+         */
+        function relativeLuminance(hex) {
+            let rgb = hexToRgb(hex);
+            if (!rgb) return 0;
+            let r = rgb.r / 255;
+            let g = rgb.g / 255;
+            let b = rgb.b / 255;
+
+            r = r <= 0.03928 ? r / 12.92 : Math.pow((r + 0.055) / 1.055, 2.4);
+            g = g <= 0.03928 ? g / 12.92 : Math.pow((g + 0.055) / 1.055, 2.4);
+            b = b <= 0.03928 ? b / 12.92 : Math.pow((b + 0.055) / 1.055, 2.4);
+
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        }
+
+        function hexToRgb(hex) {
+            let shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
+            hex = hex.replace(shorthandRegex, function(m, r, g, b) {
+                return r + r + g + g + b + b;
+            });
+            let result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? {
+                r: parseInt(result[1], 16),
+                g: parseInt(result[2], 16),
+                b: parseInt(result[3], 16)
+            } : null;
+        }
+
+        function calculateContrast(hex1, hex2) {
+            let l1 = relativeLuminance(hex1);
+            let l2 = relativeLuminance(hex2);
+            let brightest = Math.max(l1, l2);
+            let darkest = Math.min(l1, l2);
+            return ((brightest + 0.05) / (darkest + 0.05)).toFixed(1);
+        }
+
+        /**
+         * Create mathematical offsets of hues depending on current user state
+         */
+        function generateHarmonyPalette() {
+            const h = state.hue;
+            const s = state.saturation;
+            const l = state.lightness;
+
+            let colors = [];
+
+            // Primary Anchor Color always goes at index 0
+            colors.push({ h, s, l, label: 'Dominant / Base', role: 'base' });
+
+            switch (state.activeRule) {
+                case 'complementary':
+                    // Direct Opposite Focus Accent
+                    colors.push({ h: (h + 180) % 360, s, l, label: 'Opposite Accent', role: 'focal' });
+                    // Soft supportive secondary tones
+                    colors.push({ h, s: Math.max(10, s - 30), l: Math.min(90, l + 20), label: 'Base Light Tint', role: 'secondary' });
+                    colors.push({ h, s: Math.max(15, s - 10), l: Math.max(10, l - 25), label: 'Base Shadow', role: 'shadow' });
+                    colors.push({ h: (h + 180) % 360, s: Math.max(10, s - 20), l: Math.min(90, l + 15), label: 'Accent Sub-Tone', role: 'accent-support' });
+                    break;
+
+                case 'analogous':
+                    colors.push({ h: (h - 30 + 360) % 360, s, l, label: 'Analogous Left', role: 'secondary' });
+                    colors.push({ h: (h + 30) % 360, s, l, label: 'Analogous Right', role: 'focal' });
+                    colors.push({ h: (h - 15 + 360) % 360, s: Math.max(10, s - 20), l: Math.min(90, l + 10), label: 'Left Tint', role: 'sub-tint' });
+                    colors.push({ h: (h + 15) % 360, s: Math.max(10, s - 20), l: Math.max(10, l - 15), label: 'Right Shadow', role: 'sub-shadow' });
+                    break;
+
+                case 'triadic':
+                    colors.push({ h: (h + 120) % 360, s, l, label: 'Triadic Hue 2', role: 'secondary' });
+                    colors.push({ h: (h + 240) % 360, s, l, label: 'Triadic Hue 3 (Accent)', role: 'focal' });
+                    colors.push({ h, s: Math.max(15, s - 25), l: Math.min(90, l + 15), label: 'Base Softened', role: 'base-support' });
+                    colors.push({ h: (h + 240) % 360, s: Math.max(15, s - 30), l: Math.min(85, l + 10), label: 'Accent Light', role: 'accent-light' });
+                    break;
+
+                case 'split':
+                    // Opposite is h + 180. We grab opposite + 30 and opposite - 30
+                    colors.push({ h: (h + 150) % 360, s, l, label: 'Split Hue A', role: 'secondary' });
+                    colors.push({ h: (h + 210) % 360, s, l, label: 'Split Hue B (Accent)', role: 'focal' });
+                    colors.push({ h, s: Math.max(20, s - 30), l: Math.max(20, l - 10), label: 'Base Dark', role: 'base-dark' });
+                    colors.push({ h: (h + 150) % 360, s: Math.max(20, s - 25), l: Math.min(85, l + 15), label: 'Split A Soft', role: 'support-soft' });
+                    break;
+
+                case 'tetradic':
+                    // Rectangle Harmony (e.g. 0, 60, 180, 240)
+                    colors.push({ h: (h + 60) % 360, s, l, label: 'Tetradic Support', role: 'secondary' });
+                    colors.push({ h: (h + 180) % 360, s, l, label: 'Tetradic Complement', role: 'focal' });
+                    colors.push({ h: (h + 240) % 360, s, l, label: 'Tetradic Accent 2', role: 'accent-two' });
+                    colors.push({ h, s: Math.max(10, s - 40), l: Math.min(90, l + 25), label: 'Base Pastel', role: 'base-pastel' });
+                    break;
+
+                case 'monochromatic':
+                    // Single hue, distinct variances in saturation and brightness values
+                    colors.push({ h, s: Math.min(100, s + 15), l: Math.max(10, l - 25), label: 'Monochrome Dark', role: 'secondary' });
+                    colors.push({ h, s: Math.max(5, s - 45), l: Math.min(95, l + 30), label: 'Monochrome Light', role: 'sub-light' });
+                    colors.push({ h, s: Math.max(10, s - 20), l: Math.min(85, l + 15), label: 'Monochrome Soft', role: 'sub-soft' });
+                    colors.push({ h, s: Math.min(100, s + 20), l: Math.min(95, l + 5), label: 'Monochrome Focal', role: 'focal' });
+                    break;
+            }
+
+            state.colors = colors;
+        }
+
+        /**
+         * Initialize cached background elements of the hue wheel circle
+         */
+        function renderWheelCache() {
+            if (wheelImageCache) return;
+
+            // Generate wheel in temporary offscreen buffer for performance
+            const offscreen = document.createElement('canvas');
+            offscreen.width = canvas.width;
+            offscreen.height = canvas.height;
+            const oCtx = offscreen.getContext('2d');
+
+            // Draw radial slices mapping HSL hues seamlessly
+            for (let angle = 0; angle < 360; angle += 0.5) {
+                const radStart = (angle - 0.6) * Math.PI / 180;
+                const radEnd = (angle + 0.6) * Math.PI / 180;
+                
+                oCtx.beginPath();
+                oCtx.moveTo(cx, cy);
+                oCtx.arc(cx, cy, maxRadius, radStart, radEnd);
+                oCtx.closePath();
+
+                // Create progressive white-to-vibrant radial transition gradient
+                const grad = oCtx.createRadialGradient(cx, cy, 0, cx, cy, maxRadius);
+                grad.addColorStop(0, `hsla(${Math.round(angle)}, 0%, 50%, 1)`);
+                grad.addColorStop(1, `hsla(${Math.round(angle)}, 100%, 50%, 1)`);
+                
+                oCtx.fillStyle = grad;
+                oCtx.fill();
+            }
+
+            // Draw clean concentric alignment circles
+            oCtx.strokeStyle = 'rgba(15, 23, 42, 0.15)';
+            oCtx.lineWidth = 1;
+            oCtx.beginPath();
+            oCtx.arc(cx, cy, maxRadius * 0.33, 0, Math.PI * 2);
+            oCtx.stroke();
+            oCtx.beginPath();
+            oCtx.arc(cx, cy, maxRadius * 0.66, 0, Math.PI * 2);
+            oCtx.stroke();
+
+            wheelImageCache = offscreen;
+        }
+
+        /**
+         * Dynamically draws active anchor points and connecting mathematical geometry (e.g., triangle for triadic) over the static color wheel cache.
+         */
+        function drawActiveStateOnWheel() {
+            // Put clean wheel background onto screen first
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(wheelImageCache, 0, 0);
+
+            // Render connecting geometry lines of the active rule
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+            ctx.setLineDash([3, 3]);
+
+            const points = state.colors.map(color => {
+                const angleRad = color.h * Math.PI / 180;
+                const dist = (color.s / 100) * maxRadius;
+                return {
+                    x: cx + Math.cos(angleRad) * dist,
+                    y: cy + Math.sin(angleRad) * dist,
+                    role: color.role
+                };
+            });
+
+            // Draw mathematical overlay shapes (lines connecting primary points)
+            if (['complementary', 'split', 'triadic', 'tetradic'].includes(state.activeRule)) {
+                ctx.beginPath();
+                // Connect only primary hubs, ignoring tint-support secondary points
+                const primaryPoints = points.slice(0, state.activeRule === 'complementary' ? 2 : 
+                                                      state.activeRule === 'triadic' ? 3 :
+                                                      state.activeRule === 'split' ? 3 : 4);
+                
+                ctx.moveTo(primaryPoints[0].x, primaryPoints[0].y);
+                for (let i = 1; i < primaryPoints.length; i++) {
+                    ctx.lineTo(primaryPoints[i].x, primaryPoints[i].y);
+                }
+                ctx.closePath();
+                ctx.stroke();
+            }
+            ctx.setLineDash([]); // Reset line dashes
+
+            // Draw actual handles for all derived active harmony colors
+            points.forEach((pt, index) => {
+                const isMain = index === 0;
+                const isFocal = pt.role === 'focal';
+                
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, isMain ? 10 : isFocal ? 8 : 6, 0, Math.PI * 2);
+                
+                // Color filled centers
+                const mappedColor = state.colors[index];
+                ctx.fillStyle = hslToHex(mappedColor.h, mappedColor.s, mappedColor.l);
+                ctx.fill();
+
+                // Distinct borders
+                ctx.strokeStyle = isMain ? '#ffffff' : isFocal ? '#f43f5e' : 'rgba(255,255,255,0.7)';
+                ctx.lineWidth = isMain ? 2.5 : 1.5;
+                ctx.stroke();
+
+                // Drop tiny focal dot inside anchor
+                if (isMain) {
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, 3, 0, Math.PI * 2);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fill();
+                }
+            });
+
+            // Update main CSS offset placement marker
+            const primaryAngleRad = state.hue * Math.PI / 180;
+            const primaryDist = (state.saturation / 100) * maxRadius;
+            const handleEl = document.getElementById('wheel-main-handle');
+            handleEl.style.left = `${cx + Math.cos(primaryAngleRad) * primaryDist}px`;
+            handleEl.style.top = `${cy + Math.sin(primaryAngleRad) * primaryDist}px`;
+        }
+
+        /**
+         * Handle coordinates translation on active dragging
+         */
+        function handleWheelInput(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const x = clientX - rect.left - cx;
+            const y = clientY - rect.top - cy;
+
+            // Calculate angle and boundary radius
+            let angle = Math.atan2(y, x) * 180 / Math.PI;
+            if (angle < 0) angle += 360;
+
+            const dist = Math.sqrt(x*x + y*y);
+            let saturation = Math.min(100, Math.round((dist / maxRadius) * 100));
+            if (saturation < 0) saturation = 0;
+
+            // Set state updates
+            state.hue = Math.round(angle);
+            state.saturation = saturation;
+
+            // Sync with interface elements
+            updateUIControls();
+        }
+
+        // Setup mouse / touch bindings
+        let isDragging = false;
+        canvas.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            handleWheelInput(e.clientX, e.clientY);
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                handleWheelInput(e.clientX, e.clientY);
+            }
+        });
+        window.addEventListener('mouseup', () => { isDragging = false; });
+
+        // Touch device helpers
+        canvas.addEventListener('touchstart', (e) => {
+            isDragging = true;
+            if (e.touches[0]) handleWheelInput(e.touches[0].clientX, e.touches[0].clientY);
+        });
+        canvas.addEventListener('touchmove', (e) => {
+            if (isDragging && e.touches[0]) {
+                handleWheelInput(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        });
+        window.addEventListener('touchend', () => { isDragging = false; });
+
+        // Setup sliders handlers
+        document.getElementById('slider-hue').addEventListener('input', (e) => {
+            state.hue = parseInt(e.target.value);
+            updateUIControls();
+        });
+        document.getElementById('slider-sat').addEventListener('input', (e) => {
+            state.saturation = parseInt(e.target.value);
+            updateUIControls();
+        });
+        document.getElementById('slider-light').addEventListener('input', (e) => {
+            state.lightness = parseInt(e.target.value);
+            updateUIControls();
+        });
+
+        /**
+         * Full synchronizing pass reflecting JS State onto screen DOM structures
+         */
+        function updateUIControls() {
+            // Redraw Sliders Labels
+            document.getElementById('label-hue').innerText = `${state.hue}°`;
+            document.getElementById('label-sat').innerText = `${state.saturation}%`;
+            document.getElementById('label-light').innerText = `${state.lightness}%`;
+
+            // Keep HTML sliders values in sync if modified from canvas/hex inputs
+            document.getElementById('slider-hue').value = state.hue;
+            document.getElementById('slider-sat').value = state.saturation;
+            document.getElementById('slider-light').value = state.lightness;
+
+            // Calculate active palette colors
+            generateHarmonyPalette();
+
+            const hex = hslToHex(state.hue, state.saturation, state.lightness);
+            document.getElementById('current-hex-badge').innerText = hex.toUpperCase();
+            document.getElementById('manual-hex-input').placeholder = hex.replace('#', '');
+
+            // Redraw wheel canvas dots
+            drawActiveStateOnWheel();
+
+            // Populate active Swatches Grid list
+            renderSwatches();
+
+            // Apply calculated colors across preview visual layouts (60-30-10 composition layout logic)
+            updateLayoutComposition();
+        }
+
+        /**
+         * Populates individual color cards & hex outputs dynamically
+         */
+        function renderSwatches() {
+            const grid = document.getElementById('palette-swatches-grid');
+            grid.innerHTML = '';
+
+            state.colors.forEach((color, idx) => {
+                const hexStr = hslToHex(color.h, color.s, color.l);
+                
+                // Card wrapper
+                const card = document.createElement('div');
+                card.className = 'bg-slate-950 border border-slate-850 p-2.5 rounded-xl flex flex-col gap-2.5 hover:border-slate-700/80 cursor-pointer transition active:scale-95 group';
+                card.onclick = () => copyTextToClipboard(hexStr);
+
+                // Swatch block preview
+                const swatch = document.createElement('div');
+                swatch.className = 'w-full aspect-[4/3] rounded-lg shadow-inner relative overflow-hidden';
+                swatch.style.backgroundColor = hexStr;
+                
+                // Index badge identifier
+                const idxLabel = document.createElement('span');
+                idxLabel.className = 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold text-slate-900 bg-white/95 uppercase tracking-wide shadow-sm';
+                idxLabel.innerText = color.role === 'base' ? 'Dominant' : color.role === 'focal' ? 'Focal Point' : `Tone ${idx}`;
+                swatch.appendChild(idxLabel);
+
+                // Label information block
+                const info = document.createElement('div');
+                info.className = 'space-y-0.5';
+
+                const title = document.createElement('h4');
+                title.className = 'text-[11px] font-bold text-slate-300 truncate';
+                title.innerText = color.label;
+
+                const values = document.createElement('div');
+                values.className = 'flex items-center justify-between text-[10px] font-mono text-slate-500 group-hover:text-slate-300 transition';
+                values.innerHTML = `
+                    <span>${hexStr.toUpperCase()}</span>
+                    <i class="ph ph-copy text-xs opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                `;
+
+                info.appendChild(title);
+                info.appendChild(values);
+                card.appendChild(swatch);
+                card.appendChild(info);
+
+                grid.appendChild(card);
+            });
+        }
+
+        /**
+         * Calculates color placements for layouts based on generated rules to establish 60-30-10 dominant emphasis
+         */
+        function updateLayoutComposition() {
+            // Find appropriate colors in calculated list
+            const dominantColor = state.colors[0]; // base / anchor
+            const supportingColor = state.colors[2] || state.colors[0]; // supportive sub shade
+            const focalAccentColor = state.colors.find(c => c.role === 'focal') || state.colors[1]; // highlight opposite tension
+
+            const domHex = hslToHex(dominantColor.h, dominantColor.s, dominantColor.l);
+            const supHex = hslToHex(supportingColor.h, supportingColor.s, supportingColor.l);
+            const accHex = hslToHex(focalAccentColor.h, focalAccentColor.s, focalAccentColor.l);
+
+            // Update color pill labels beside text description definitions
+            document.getElementById('role-dom-pill').style.backgroundColor = domHex;
+            document.getElementById('role-sec-pill').style.backgroundColor = supHex;
+            document.getElementById('role-acc-pill').style.backgroundColor = accHex;
+
+            // Compute WCAG color contrasts for UI accessibility checks
+            const lightContrast = calculateContrast(accHex, '#ffffff');
+            const darkContrast = calculateContrast(accHex, '#0f172a');
+
+            // Contrast visual updates
+            const badgeL = document.getElementById('contrast-light-badge');
+            const badgeD = document.getElementById('contrast-dark-badge');
+
+            badgeL.innerText = `${lightContrast} : 1`;
+            if (lightContrast >= 4.5) {
+                badgeL.className = 'font-bold px-2 py-0.5 rounded bg-emerald-950 border border-emerald-800 text-emerald-300';
+            } else if (lightContrast >= 3.0) {
+                badgeL.className = 'font-bold px-2 py-0.5 rounded bg-amber-950 border border-amber-800 text-amber-300';
+            } else {
+                badgeL.className = 'font-bold px-2 py-0.5 rounded bg-rose-950 border border-rose-800 text-rose-300';
+            }
+
+            badgeD.innerText = `${darkContrast} : 1`;
+            if (darkContrast >= 4.5) {
+                badgeD.className = 'font-bold px-2 py-0.5 rounded bg-emerald-950 border border-emerald-800 text-emerald-300';
+            } else if (darkContrast >= 3.0) {
+                badgeD.className = 'font-bold px-2 py-0.5 rounded bg-amber-950 border border-amber-800 text-amber-300';
+            } else {
+                badgeD.className = 'font-bold px-2 py-0.5 rounded bg-rose-950 border border-rose-800 text-rose-300';
+            }
+
+            // UI Dashboard Render Placements
+            // Dominant (60%): Soft tints of base shade
+            const uiBackground = hslToHex(dominantColor.h, Math.min(25, dominantColor.s), 97); // highly muted light surface
+            const uiCardBg = '#ffffff'; 
+            
+            // Supporting (30%): Structure lines, strong slate grays, or deep hues of support color
+            const uiTextDark = hslToHex(dominantColor.h, Math.min(45, dominantColor.s), 15);
+            const uiSecondaryTone = hslToHex(supportingColor.h, Math.min(30, supportingColor.s), 45);
+
+            // Focal Accent (10%): pure vibrant eye grabber
+            const uiTagBg = hslToHex(focalAccentColor.h, Math.min(90, focalAccentColor.s), 93);
+            const uiTagText = hslToHex(focalAccentColor.h, Math.min(100, focalAccentColor.s), 40);
+            
+            // Apply dashboard DOM elements values
+            const viewUi = document.getElementById('mock-ui-view');
+            viewUi.style.backgroundColor = uiBackground;
+            viewUi.style.borderColor = hslToHex(dominantColor.h, 20, 90);
+
+            document.getElementById('mock-ui-brand-dot').style.backgroundColor = accHex;
+            document.getElementById('mock-ui-brand-text').style.color = uiTextDark;
+            
+            const mockTag = document.getElementById('mock-ui-tag');
+            mockTag.style.backgroundColor = uiTagBg;
+            mockTag.style.color = uiTagText;
+
+            // Direct headers focus
+            document.querySelector('#mock-ui-view h3').style.color = uiTextDark;
+            document.getElementById('mock-ui-cta').style.backgroundColor = accHex;
+            document.getElementById('mock-ui-cta').style.color = relativeLuminance(accHex) > 0.45 ? '#000000' : '#ffffff';
+
+            // Cards border styling
+            ['mock-ui-card-1', 'mock-ui-card-2'].forEach(id => {
+                const el = document.getElementById(id);
+                el.style.backgroundColor = uiCardBg;
+                el.style.borderColor = hslToHex(dominantColor.h, 15, 92);
+            });
+
+            document.getElementById('mock-ui-stat-1').style.color = accHex;
+            document.getElementById('mock-ui-stat-2').style.color = uiSecondaryTone;
+            document.getElementById('mock-ui-bar-1').style.backgroundColor = accHex;
+            document.getElementById('mock-ui-bar-2').style.backgroundColor = uiSecondaryTone;
+
+            // Poster view values
+            const posterBgHex = hslToHex(dominantColor.h, Math.min(50, dominantColor.s), 10); // Dark mood
+            const posterSh1 = hslToHex(supportingColor.h, supportingColor.s, supportingColor.l);
+            const posterSh2 = hslToHex(dominantColor.h, Math.max(10, dominantColor.s - 25), Math.min(90, dominantColor.l + 10));
+
+            const viewPoster = document.getElementById('mock-poster-view');
+            viewPoster.style.backgroundColor = posterBgHex;
+            viewPoster.style.borderColor = hslToHex(dominantColor.h, 25, 20);
+
+            document.getElementById('poster-sh-1').style.backgroundColor = posterSh1;
+            document.getElementById('poster-sh-2').style.backgroundColor = posterSh2;
+            document.getElementById('poster-sh-focal').style.backgroundColor = accHex;
+            document.getElementById('poster-title-highlight').style.color = accHex;
+            document.getElementById('poster-title').style.color = '#ffffff';
+
+            document.getElementById('svg-line-1').setAttribute('stroke', accHex);
+            document.getElementById('svg-line-2').setAttribute('stroke', posterSh1);
+        }
+
+        /**
+         * Dynamic toggler for composition views
+         */
+        function switchPreview(type) {
+            state.activePreview = type;
+            const uiBtn = document.getElementById('btn-preview-ui');
+            const posterBtn = document.getElementById('btn-preview-poster');
+            const uiDiv = document.getElementById('mock-ui-view');
+            const posterDiv = document.getElementById('mock-poster-view');
+
+            if (type === 'ui') {
+                uiBtn.className = 'px-3 py-1.5 rounded-md font-medium text-slate-200 bg-slate-800';
+                posterBtn.className = 'px-3 py-1.5 rounded-md font-medium text-slate-400 hover:text-slate-200';
+                uiDiv.classList.remove('hidden');
+                posterDiv.classList.add('hidden');
+            } else {
+                posterBtn.className = 'px-3 py-1.5 rounded-md font-medium text-slate-200 bg-slate-800';
+                uiBtn.className = 'px-3 py-1.5 rounded-md font-medium text-slate-400 hover:text-slate-200';
+                posterDiv.classList.remove('hidden');
+                uiDiv.classList.add('hidden');
+            }
+            updateLayoutComposition();
+        }
+
+        /**
+         * Clipboard utility copying code blocks safely with custom banner toast
+         */
+        function copyTextToClipboard(text) {
+            const dummy = document.createElement('textarea');
+            document.body.appendChild(dummy);
+            dummy.value = text;
+            dummy.select();
+            document.execCommand('copy');
+            document.body.removeChild(dummy);
+
+            // Toast Alert display animation
+            const toast = document.getElementById('toast-notif');
+            const msg = document.getElementById('toast-message');
+            msg.innerText = `Copied color ${text.toUpperCase()} to clipboard!`;
+            
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        /**
+         * Switch active rule dynamic selectors mapping
+         */
+        function selectHarmonyRule(id) {
+            state.activeRule = id;
+            
+            // Redraw selector styling highlights
+            const list = document.getElementById('harmony-selector');
+            Array.from(list.children).forEach(btn => {
+                const btnId = btn.getAttribute('data-rule-id');
+                if (btnId === id) {
+                    btn.className = 'flex flex-col items-center justify-center p-2 rounded-xl border border-indigo-500/50 bg-indigo-950/40 text-indigo-300 transition-all';
+                } else {
+                    btn.className = 'flex flex-col items-center justify-center p-2 rounded-xl border border-slate-850 bg-slate-950 hover:bg-slate-900/60 text-slate-400 hover:text-slate-200 transition-all';
+                }
+            });
+
+            // Update heading indicator
+            const ruleObj = HARMONY_RULES.find(r => r.id === id);
+            document.getElementById('harmony-active-badge').innerText = `${ruleObj.name} Rule`;
+
+            updateUIControls();
+        }
+
+        /**
+         * Initialize dynamically constructed rule buttons list
+         */
+        function renderRuleButtons() {
+            const container = document.getElementById('harmony-selector');
+            container.innerHTML = '';
+
+            HARMONY_RULES.forEach(rule => {
+                const button = document.createElement('button');
+                button.setAttribute('data-rule-id', rule.id);
+                button.onclick = () => selectHarmonyRule(rule.id);
+                
+                // Icon and label spacing
+                button.innerHTML = `
+                    <i class="ph-bold ${rule.icon} text-base mb-1"></i>
+                    <span class="text-[10px] font-medium tracking-tight">${rule.name}</span>
+                `;
+
+                container.appendChild(button);
+            });
+        }
+
+        /**
+         * Random color generator for pleasant discovery
+         */
+        function triggerRandomColor() {
+            state.hue = Math.floor(Math.random() * 360);
+            state.saturation = 65 + Math.floor(Math.random() * 30); // Vibrant defaults
+            state.lightness = 40 + Math.floor(Math.random() * 20); // Balanced depth
+
+            // Pick a surprise rule
+            const rules = HARMONY_RULES.map(r => r.id);
+            state.activeRule = rules[Math.floor(Math.random() * rules.length)];
+
+            selectHarmonyRule(state.activeRule);
+        }
+
+        /**
+         * Applies hex manually typed in input box
+         */
+        function applyManualHex() {
+            const el = document.getElementById('manual-hex-input');
+            let hexStr = el.value.trim();
+            if (!hexStr) return;
+            if (!hexStr.startsWith('#')) hexStr = '#' + hexStr;
+
+            // Verify with basic hex regex matcher
+            if (/^#[0-9A-F]{6}$/i.test(hexStr)) {
+                const hsl = hexToHsl(hexStr);
+                state.hue = hsl.h;
+                state.saturation = hsl.s;
+                state.lightness = hsl.l;
+                updateUIControls();
+                el.value = '';
+            } else {
+                // Invalid Hex code styling shake feedback
+                el.classList.add('border-rose-500', 'animate-shake');
+                setTimeout(() => {
+                    el.classList.remove('border-rose-500', 'animate-shake');
+                }, 500);
+            }
+        }
+
+        /**
+         * Collapses dynamic guide panel
+         */
+        function toggleInfoModal() {
+            const modal = document.getElementById('info-modal');
+            modal.classList.toggle('hidden');
+        }
+
+        // Initialize App on DOM mount
+        window.onload = function() {
+            // Setup offscreen canvas
+            renderWheelCache();
+            // Injects rule lists buttons
+            renderRuleButtons();
+            // Focus matching complementary start values
+            selectHarmonyRule('complementary');
+        }
+    </script>
+</body>
+</html>
